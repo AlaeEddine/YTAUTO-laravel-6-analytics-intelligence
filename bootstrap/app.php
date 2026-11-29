@@ -20,10 +20,6 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\L6SecurityHeaders::class,
         ]);
 
-        // Alias pour l'authentification du dashboard.
-        $middleware->alias([
-            'l6.auth' => \App\Http\Middleware\L6Authenticate::class,
-        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->render(function (AuthenticationException $e, Request $request) {

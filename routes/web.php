@@ -40,13 +40,7 @@ Route::get('/api/v1/strategies', [LearningController::class, 'apiStrategies'])->
 |--------------------------------------------------------------------------
 */
 
-Route::middleware('guest')->group(function () {
-    Route::get('/login', [AuthController::class, 'showLogin'])->name('l6.login');
-    Route::post('/login', [AuthController::class, 'login'])->name('l6.login.submit');
-});
-
-Route::middleware('l6.auth')->name('l6.')->group(function () {
-    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::name('l6.')->group(function () {
 
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 

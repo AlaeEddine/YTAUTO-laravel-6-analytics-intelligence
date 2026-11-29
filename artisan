@@ -1,0 +1,28 @@
+#!/usr/bin/env php
+<?php
+
+use Illuminate\Foundation\Application;
+use Symfony\Component\Console\Input\ArgvInput;
+
+define('LARAVEL_START', microtime(true));
+
+// |--------------------------------------------------------------------------
+// | YTautomation L6 - Analytics Intelligence
+// | Environnement cible : Windows / XAMPP / MySQL partage (base joboffers).
+// | AUCUNE commande destructive ne doit etre lancee depuis ce binaire
+// | (voir docs/RECOVERY_PROCEDURES.md et la commande l6:migrate securisee).
+// |--------------------------------------------------------------------------
+//
+if (! is_dir($composer = __DIR__.'/vendor')) {
+    fwrite(STDERR, "Le dossier vendor est absent. Executez `composer install` (voir deploy/install-l6.bat).".PHP_EOL);
+    exit(1);
+}
+
+require __DIR__.'/vendor/autoload.php';
+
+/** @var Application $app */
+$app = require_once __DIR__.'/bootstrap/app.php';
+
+$status = $app->handleCommand(new ArgvInput);
+
+exit($status);

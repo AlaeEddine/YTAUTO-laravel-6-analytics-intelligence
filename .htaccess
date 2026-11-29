@@ -1,0 +1,7 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/ [L]
+    
+    RewriteRule ^assets/(.*)$ public/assets/ [L]
+
+</IfModule>

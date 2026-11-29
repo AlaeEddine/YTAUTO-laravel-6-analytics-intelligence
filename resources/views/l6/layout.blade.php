@@ -20,10 +20,6 @@
         <a href="{{ route('l6.learning') }}" @class(['active' => request()->routeIs('l6.learning*')])>Learning</a>
         <a href="{{ route('l6.connections') }}" @class(['active' => request()->routeIs('l6.connections*')])>Connexions Google</a>
     </nav>
-    <form method="POST" action="{{ route('l6.logout') }}">
-        @csrf
-        <button class="btn small">Déconnexion</button>
-    </form>
 </header>
 
 <main class="container">

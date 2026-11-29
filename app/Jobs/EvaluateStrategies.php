@@ -24,11 +24,18 @@ class EvaluateStrategies implements ShouldQueue
 
     public function handle(RecommendationService $service): void
     {
-        $applied = Recommendation::whereIn('status', ['applied', 'approved'])
-            ->where('approved_at', '<', now()->subDays(7)) // periode d'observation minimale
+        // Une recommandation seulement APPROUVEE n'a pas encore ete
+        // exportee : l'evaluer comme « apres application » serait faux.
+        $applied = Recommendation::where('status', 'applied')
+            ->whereNotNull('applied_at')
+            ->where('applied_at', '<', now()->subDays(7)) // periode d'observation minimale
             ->get();
 
         foreach ($applied as $recommendation) {
+            if ($recommendation->evaluation !== null) {
+                continue; // idempotence : une seule evaluation par strategie
+            }
+
             $evaluation = $service->evaluate($recommendation);
             Log::info('[L6] Evaluation strategie', [
                 'strategy' => $recommendation->strategy_key,

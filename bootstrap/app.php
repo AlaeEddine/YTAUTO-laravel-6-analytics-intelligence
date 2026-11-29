@@ -20,14 +20,12 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\L6SecurityHeaders::class,
         ]);
 
+        // Contrat machine-a-machine : les routes /api/v1/* sont authentifiees
+        // par HMAC et non par un cookie CSRF (aucune session exposee).
+        $middleware->validateCsrfTokens(except: ['api/v1/*']);
+
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        $exceptions->render(function (AuthenticationException $e, Request $request) {
-            if ($request->expectsJson()) {
-                return response()->json(['error' => 'non_authentifie'], 401);
-            }
-            return redirect()->guest(route('l6.login'));
-        });
 
         $exceptions->render(function (ModelNotFoundException $e, Request $request) {
             if ($request->expectsJson()) {

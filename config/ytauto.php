@@ -72,6 +72,25 @@ return [
     |----------------------------------------------------------------------
     */
 
+    /*
+    |----------------------------------------------------------------------
+    | Boucle d'amelioration continue (shadow -> suggestion -> approbation)
+    |----------------------------------------------------------------------
+    | L6_ENABLED autorise uniquement apply/rollback. Le GET /api/v1/strategies
+    | reste lisible en shadow mode pour que L2 puisse recevoir sans appliquer.
+    | Les lectures, synchronisations et analyses restent disponibles même
+    | lorsque le drapeau est faux : L6 ne modifie jamais L1-L5 de toute
+    | façon. L6_AUTO_APPLY est UNIQUEMENT autorisé après la période
+    | d'observation `shadow_mode_days` et ne marque qu'un état L6 interne
+    | « prêt pour export » ; il ne publie rien et n'écrit pas dans L2/L3/L4.
+    */
+    'features' => [
+        'enabled' => (bool) env('L6_ENABLED', false),
+        'auto_apply' => (bool) env('L6_AUTO_APPLY', false),
+        'shadow_mode_days' => max(1, (int) env('L6_SHADOW_MODE_DAYS', 14)),
+        'export_limit' => max(1, min(500, (int) env('L6_EXPORT_LIMIT', 200))),
+    ],
+
     'sync' => [
         'snapshot_interval_minutes' => (int) env('L6_SNAPSHOT_INTERVAL_MINUTES', 60),
         'retention_after_hours' => 12,        // courbes de retention stables
@@ -142,6 +161,27 @@ return [
         'min_text_height_ratio' => 0.045, // hauteur de texte estimee / hauteur
         'ocr_binary' => env('L6_OCR_BINARY', 'tesseract'), // OPTIONNEL : detecte, jamais suppose
         'ffprobe_binary' => env('L6_FFPROBE_BINARY', 'ffprobe'), // OPTIONNEL
+    ],
+
+    /*
+    |----------------------------------------------------------------------
+    | Integration L6 -> L2 (contrat additif, desactivee par defaut)
+    |----------------------------------------------------------------------
+    | L'export GET reste strictement identique : les en-tetes de signature
+    | ne sont ajoutes que si un secret est configure. Le retour L2 -> L6
+    | ecrit UNIQUEMENT dans l6_strategy_feedback et ne change jamais le
+    | statut metier d'une recommandation.
+    */
+    'integration' => [
+        'export_secret' => (string) env('L6_EXPORT_SECRET', ''),
+        'export_signature_ttl_seconds' => max(30, min(3600, (int) env('L6_EXPORT_SIGNATURE_TTL', 300))),
+        'feedback' => [
+            'enabled' => (bool) env('L6_FEEDBACK_ENABLED', false),
+            'require_signature' => (bool) env('L6_FEEDBACK_REQUIRE_SIGNATURE', true),
+            'secret' => (string) env('L6_FEEDBACK_SECRET', ''),
+            'max_body_kb' => max(1, min(1024, (int) env('L6_FEEDBACK_MAX_BODY_KB', 128))),
+            'timestamp_ttl_seconds' => max(30, min(3600, (int) env('L6_FEEDBACK_SIGNATURE_TTL', 300))),
+        ],
     ],
 
     /*

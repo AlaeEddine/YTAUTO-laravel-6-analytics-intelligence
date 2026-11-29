@@ -1,0 +1,25 @@
+{
+    "payload": {
+        "id": 1,
+        "strategy": "hook_max_duration",
+        "language": "fr",
+        "scope": "channel:fr",
+        "recommendation": {
+            "hook_max_duration": 7
+        },
+        "confidence": 0.75,
+        "sample_size": 12,
+        "status": "approved",
+        "version": 1,
+        "target_system": "L2",
+        "contract_version": "ytautomation.l6.strategies/v1",
+        "evidence_summary": {
+            "problem": "Hook trop long sur la chaine FR (test HTTP isole).",
+            "observation": "Observation de test, aucun appel YouTube reel.",
+            "period": "2026-11-01..2026-11-14"
+        },
+        "payload_hash": "f0a93d9e70a08cd325334de23879ec4dcb387a6ed3ac5a6a1dfe5d20625c5126"
+    },
+    "historical_payload_hash": "cb90b2274d6b4fa3156aa603923345977ee870f2c181d43fb85bf5aab46114b5",
+    "contract": "ytautomation.l6.strategies/v1"
+}

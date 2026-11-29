@@ -1,0 +1,126 @@
+[
+    {
+        "file": "dreamjobyoutube-client_secret_211246968173-pbrjt1j67nrua0ubmvoe3viubndvknjd.apps.googleusercontent.com.json",
+        "exists": true,
+        "json_valid": true,
+        "top_level_keys": [
+            "web"
+        ],
+        "has_web": true,
+        "client_id_present": true,
+        "client_secret_present": true,
+        "project_id_present": true,
+        "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+        "token_uri": "https://oauth2.googleapis.com/token",
+        "redirect_uris": [
+            "http://localhost",
+            "https://localhost",
+            "http://127.0.0.1",
+            "https://127.0.0.1"
+        ],
+        "javascript_origins": [
+            "http://localhost",
+            "https://localhost",
+            "http://127.0.0.1",
+            "https://127.0.0.1"
+        ],
+        "client_id_number_prefix": "211246968173",
+        "project_id_sha12": "dbd87eb8528e"
+    },
+    {
+        "file": "dreamjobyoutubefr-client_secret_341254527846-fg61u5mco3861lrjrcp0e4tf4otvnk1q.apps.googleusercontent.com.json",
+        "exists": true,
+        "json_valid": true,
+        "top_level_keys": [
+            "web"
+        ],
+        "has_web": true,
+        "client_id_present": true,
+        "client_secret_present": true,
+        "project_id_present": true,
+        "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+        "token_uri": "https://oauth2.googleapis.com/token",
+        "redirect_uris": [
+            "http://localhost/",
+            "https://localhost/",
+            "http://127.0.0.1/",
+            "https://127.0.0.1/",
+            "http://127.0.0.1:8000/",
+            "https://127.0.0.1:8000/"
+        ],
+        "javascript_origins": [
+            "http://localhost",
+            "https://localhost",
+            "http://127.0.0.1",
+            "https://127.0.0.1",
+            "http://127.0.0.1:8000",
+            "https://127.0.0.1:8000"
+        ],
+        "client_id_number_prefix": "341254527846",
+        "project_id_sha12": "313d4651c5fc"
+    },
+    {
+        "file": "dreamjobyoutubeanalytics-client_secret_330991256620-cbnohe7lbgqf6806m8gcrfplck22j606.apps.googleusercontent.com.json",
+        "exists": true,
+        "json_valid": true,
+        "top_level_keys": [
+            "web"
+        ],
+        "has_web": true,
+        "client_id_present": true,
+        "client_secret_present": true,
+        "project_id_present": true,
+        "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+        "token_uri": "https://oauth2.googleapis.com/token",
+        "redirect_uris": [
+            "http://localhost/",
+            "https://localhost/",
+            "http://127.0.0.1/",
+            "https://127.0.0.1/",
+            "http://127.0.0.1:8000/",
+            "https://127.0.0.1:8000/"
+        ],
+        "javascript_origins": [
+            "http://localhost",
+            "https://localhost",
+            "http://127.0.0.1",
+            "https://127.0.0.1",
+            "http://127.0.0.1:8000",
+            "https://127.0.0.1:8000"
+        ],
+        "client_id_number_prefix": "330991256620",
+        "project_id_sha12": "51fc465ef3ac"
+    },
+    {
+        "file": "dreamjobyoutubefranalytics-client_secret_792293518090-71lkpagqj02str24naafcb3u1c6i5ued.apps.googleusercontent.com.json",
+        "exists": true,
+        "json_valid": true,
+        "top_level_keys": [
+            "web"
+        ],
+        "has_web": true,
+        "client_id_present": true,
+        "client_secret_present": true,
+        "project_id_present": true,
+        "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+        "token_uri": "https://oauth2.googleapis.com/token",
+        "redirect_uris": [
+            "http://localhost/",
+            "https://localhost/",
+            "http://127.0.0.1/",
+            "https://127.0.0.1/",
+            "http://127.0.0.1:8000/",
+            "https://127.0.0.1:8000/"
+        ],
+        "javascript_origins": [
+            "http://localhost",
+            "https://localhost",
+            "http://127.0.0.1",
+            "https://127.0.0.1",
+            "http://127.0.0.1:8000",
+            "https://127.0.0.1:8000"
+        ],
+        "client_id_number_prefix": "792293518090",
+        "project_id_sha12": "bf5e829b2cac"
+    }
+]

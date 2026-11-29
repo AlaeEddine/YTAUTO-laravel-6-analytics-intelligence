@@ -44,7 +44,10 @@
                     @if(in_array($r->status, ['draft', 'proposed']))
                         <form method="POST" action="{{ route('l6.recommendations.approve', $r->id) }}">@csrf <button class="btn small">Approuver</button></form>
                         <form method="POST" action="{{ route('l6.recommendations.reject', $r->id) }}">@csrf <button class="btn small danger">Rejeter</button></form>
-                    @elseif(in_array($r->status, ['approved', 'applied']))
+                    @elseif($r->status === 'approved')
+                        <form method="POST" action="{{ route('l6.recommendations.apply', $r->id) }}">@csrf <button class="btn small">Appliquer en L6</button></form>
+                    @elseif($r->status === 'applied')
+                        <form method="POST" action="{{ route('l6.recommendations.rollback', $r->id) }}">@csrf <button class="btn small danger">Rollback</button></form>
                         <form method="POST" action="{{ route('l6.recommendations.evaluate', $r->id) }}">@csrf <button class="btn small">Évaluer</button></form>
                     @endif
                 </td>
@@ -52,7 +55,7 @@
             @if($r->action)
                 <tr><td colspan="7"><details><summary>Action structurée (contrat d'export v{{ $r->version }})</summary>
                     <pre class="content">{{ json_encode($r->action, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) }}</pre>
-                    <p class="hint">Export L2/L3 (lecture seule) : <code>GET {{ route('l6.api.strategies') }}?language={{ $r->language }}&status={{ $r->status }}</code></p>
+                    <p class="hint">Export L2 (pull en lecture seule) : <code>GET {{ route('l6.api.strategies') }}?language={{ $r->language }}&amp;status=applied</code> — seuls <code>approved</code> et <code>applied</code> sont exposables.</p>
                 </details></td></tr>
             @endif
         @empty

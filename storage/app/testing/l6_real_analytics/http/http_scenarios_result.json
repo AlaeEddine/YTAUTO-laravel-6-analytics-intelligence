@@ -1,0 +1,93 @@
+{
+    "environment": "boucle locale 127.0.0.1, SQLite isole, aucun secret affiche",
+    "shadow_mode": "L6_ENABLED=false cote serveur",
+    "scenarios": [
+        {
+            "scenario": "export_contrat_v1_lisible_shadow",
+            "ok": true,
+            "detail": "contract=ytautomation.l6.strategies/v1 count=1"
+        },
+        {
+            "scenario": "export_sans_secret",
+            "ok": true,
+            "detail": "fuites="
+        },
+        {
+            "scenario": "dashboard_protege",
+            "ok": true,
+            "detail": "http=302 location=http://127.0.0.1:8098/login"
+        },
+        {
+            "scenario": "feedback_hmac_valide_ack",
+            "ok": true,
+            "detail": "created=true status=approved"
+        },
+        {
+            "scenario": "feedback_lien_contenu_L2",
+            "ok": true,
+            "detail": "content_id=generated_script:4242"
+        },
+        {
+            "scenario": "feedback_idempotent",
+            "ok": true,
+            "detail": "created=false"
+        },
+        {
+            "scenario": "statut_L6_inchange",
+            "ok": true,
+            "detail": "status=approved"
+        },
+        {
+            "scenario": "feedback_unique_en_L6",
+            "ok": true,
+            "detail": "lignes=1"
+        },
+        {
+            "scenario": "feedback_persiste_avec_content_id",
+            "ok": true,
+            "detail": "content_id=generated_script:4242"
+        },
+        {
+            "scenario": "signature_absente_refusee",
+            "ok": true,
+            "detail": "http=401"
+        },
+        {
+            "scenario": "signature_invalide_refusee",
+            "ok": true,
+            "detail": "http=401"
+        },
+        {
+            "scenario": "timestamp_perime_refuse",
+            "ok": true,
+            "detail": "http=401"
+        },
+        {
+            "scenario": "version_contrat_incompatibile_refusee",
+            "ok": true,
+            "detail": "http=422"
+        },
+        {
+            "scenario": "hash_historique_audite_accepte",
+            "ok": true,
+            "detail": "http=201"
+        },
+        {
+            "scenario": "indisponibilite_temporaire_detectee",
+            "ok": true,
+            "detail": "L6 indisponible ou timeout : cURL error 28: Connection timed out after 1012 milliseconds (see https://curl.se/libcurl/c/libcurl-errors.html) for http://127.0.0.1:9/api/v1/strategies"
+        },
+        {
+            "scenario": "timeout_local_detecte",
+            "ok": true,
+            "detail": "L6 indisponible ou timeout : cURL error 28: Operation timed out after 1008 milliseconds with 0 bytes received (see https://curl.se/libcurl/c/libcurl-errors.html) for http://127.0.0.1:8124/api/v1/strategies"
+        },
+        {
+            "scenario": "version_contrat_refusee_par_L2",
+            "ok": true,
+            "detail": "Enveloppe L6 invalide ou contrat non reconnu."
+        }
+    ],
+    "passed": 17,
+    "failed": 0
+}

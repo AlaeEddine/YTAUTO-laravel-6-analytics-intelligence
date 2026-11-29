@@ -26,8 +26,13 @@ L4 (l4_uploads/l4_channels, SELECT) ──> VideoUniverseService (univers l6_vid
  EvaluateStrategies (baseline vs après)      ──> l6_recommendation_evaluations
         |
         v
- CONTRAT D'EXPORT JSON : GET /api/v1/strategies (lecture seule pour L2/L3)
+ CONTRAT D'EXPORT JSON : GET /api/v1/strategies (pull lecteur pour L2)
 ```
+
+La transition `approved -> applied` est auditee dans `l6_action_audits` via
+`l6:apply --approved-only` (ou le job optionnel `L6_AUTO_APPLY`, désactivé par
+défaut). Elle ne modifie aucune table L1-L5 et ne publie rien : L2 consomme le
+contrat en `pull`. Détails : `docs/CONTINUOUS_IMPROVEMENT.md`.
 
 ## Couches
 

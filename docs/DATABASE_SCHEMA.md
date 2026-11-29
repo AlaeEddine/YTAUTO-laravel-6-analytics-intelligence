@@ -25,6 +25,7 @@
 | `l6_experiments` | A/B déclaratif | conclusion honnête |
 | `l6_quota_usage` | quota par projet/jour | UNIQUE (chaine, api, jour) |
 | `l6_state` / `l6_api_events` | curseurs + journal API | secrets expurgés |
+| `l6_action_audits` | audit `apply`/`rollback`/auto-apply | payload + hash + acteur + états avant/après |
 
 ## Tables L1-L5 lues (SELECT uniquement)
 

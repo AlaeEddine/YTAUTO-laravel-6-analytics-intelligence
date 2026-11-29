@@ -18,9 +18,7 @@ class LearningEngineStatsTest extends TestCase
     protected function setUp(): void
     {
         $this->engine = new LearningEngine();
-        $method = new ReflectionMethod(LearningEngine::class, 'pearson');
-        $method->setAccessible(true);
-        $this->pearson = $method;
+        $this->pearson = new ReflectionMethod(LearningEngine::class, 'pearson');
     }
 
     private function r(array $xs, array $ys): float

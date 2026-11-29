@@ -11,8 +11,9 @@ class QuotaUsage extends Model
 
     protected $guarded = [];
 
-    protected function casts(): array
-    {
-        return ['usage_date' => 'date'];
-    }
+    /*
+     * La colonne est un DATE : on conserve la forme 'Y-m-d' sans cast Eloquent.
+     * Un cast 'date' ecrivait 'Y-m-d 00:00:00' et rendait le where/updateOrCreate
+     * incapable de retrouver la ligne du jour (doublon de quota).
+     */
 }

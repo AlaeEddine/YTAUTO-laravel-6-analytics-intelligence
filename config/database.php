@@ -25,7 +25,24 @@ return [
         ],
 
         // BASE UNIQUE ET PARTAGEE joboffers (regle absolle) :
-        // aucune seconde connexion, aucun schéma parallèle.
+        // aucune seconde connexion de production, aucun schéma parallèle.
+        // Connexion de TEST uniquement, en memoire, jamais partagee : elle
+        // ne peut donc ni lire ni ecrire joboffers / L1-L5.
+        'testing' => [
+            'driver' => 'sqlite',
+            'database' => ':memory:',
+            'prefix' => '',
+            'foreign_key_constraints' => true,
+        ],
+
+        // Connexion fichier UNIQUEMENT pour les tests d'isolement (HTTP local,
+        // migrations sur base temporaire). Jamais selectionnee en production.
+        'sqlite_file' => [
+            'driver' => 'sqlite',
+            'database' => env('L6_SQLITE_FILE', ':memory:'),
+            'prefix' => '',
+            'foreign_key_constraints' => true,
+        ],
     ],
 
     'migrations' => [

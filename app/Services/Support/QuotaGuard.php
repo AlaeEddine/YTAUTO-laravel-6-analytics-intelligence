@@ -43,7 +43,7 @@ class QuotaGuard
     {
         $row = QuotaUsage::where('channel_code', $connection->channel_code)
             ->where('api', $api)
-            ->where('usage_date', now()->toDateString())
+            ->whereDate('usage_date', now())
             ->first();
 
         return (int) ($row->units_used ?? 0);
@@ -53,7 +53,7 @@ class QuotaGuard
     {
         $limit = (int) config('ytauto.quota.daily_units_per_project', 5000);
         return [
-            'fr' => [
+            $connection->channel_code => [
                 'analytics' => $this->used($connection, 'analytics', $limit),
                 'reporting' => $this->used($connection, 'reporting', $limit),
             ],

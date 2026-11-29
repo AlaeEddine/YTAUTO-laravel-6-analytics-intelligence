@@ -1,0 +1,4 @@
+﻿Ouvrez cette URL dans le navigateur, autorisez, puis revenez :
+https://accounts.google.com/o/oauth2/v2/auth?client_id=REDACTED&redirect_uri=http%3A%2F%2Fl6.ytauto.local%2Fgoogle%2Ffr%2Fcallback&response_type=code&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fyt-analytics.readonly&access_type=offline&prompt=consent&state=REDACTED
+
+Callback : http://l6.ytauto.local/google/fr/callback

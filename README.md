@@ -32,6 +32,8 @@ php artisan l6:cta:analyze
 php artisan l6:cohorts:build
 php artisan l6:learning:run
 php artisan l6:recommendations:generate
+php artisan l6:apply --approved-only --dry-run
+php artisan l6:apply --approved-only
 php artisan l6:experiments:analyze
 php artisan l6:report
 php artisan l6:admin:user
@@ -40,15 +42,16 @@ php artisan test
 
 ## Documentation
 docs/ : API_CAPABILITY_MATRIX, API_AUTHENTICATION, API_QUOTAS_AND_LIMITS,
-API_INTEGRATION_DECISIONS, ARCHITECTURE_L6, DATABASE_SCHEMA,
-WINDOWS_DEPLOYMENT, QUEUE_OPERATIONS, OAUTH_SETUP, PRODUCTION_CHECKLIST,
-RECOVERY_PROCEDURES.
+API_INTEGRATION_DECISIONS, ARCHITECTURE_L6, CONTINUOUS_IMPROVEMENT,
+DATABASE_SCHEMA, WINDOWS_DEPLOYMENT, QUEUE_OPERATIONS, OAUTH_SETUP,
+PRODUCTION_CHECKLIST, RECOVERY_PROCEDURES.
 
 ## Règles appliquées par le code
 1. Base unique `joboffers` ; tables `l6_*` ; garde d'écriture.
 2. 2 projets Google Analytics NOUVEAUX (fr|ar), séparés des projets L4.
 3. Mesures [measured] / calculs [calculated] / simulations [simulation] étiquetés.
 4. Corrélation ≠ causalité ; « données insuffisantes » = résultat valide.
-5. Recommandations versionnées, approbation humaine, évaluation baseline/variant.
-6. Export L2/L3 par contrat JSON versionné en lecture seule.
-7. Aucun upload YouTube ; aucune écriture L1-L5 ; aucune donnée inventée.
+5. Recommandations versionnées, approbation humaine, `l6:apply --approved-only` audité, évaluation baseline/variant.
+6. Boucle continue en shadow mode par défaut (`L6_ENABLED=false`, `L6_AUTO_APPLY=false`).
+7. Export L2/L3 par contrat JSON versionné en lecture seule (`approved`/`applied` uniquement).
+8. Aucun upload YouTube ; aucune écriture L1-L5 ; aucune donnée inventée.

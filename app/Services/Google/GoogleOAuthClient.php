@@ -76,17 +76,29 @@ class GoogleOAuthClient
         $channel = \Illuminate\Support\Facades\DB::table('l4_channels')
             ->where('code', $channelCode)
             ->first();
+        $expectedChannelId = $channel->youtube_channel_id ?? null;
+        if (! is_string($expectedChannelId) || trim($expectedChannelId) === '') {
+            throw new RuntimeException(
+                "Chaine {$channelCode} introuvable ou youtube_channel_id absent dans l4_channels : autorisation refusee (pas d'association implicite)."
+            );
+        }
+
+        $grantedScopes = $this->normalizeScopes((string) ($tokens['scope'] ?? ''));
+        $requiredScope = (string) config('ytauto.oauth.scope');
+        $missingRequired = $requiredScope !== '' && ! in_array($requiredScope, $grantedScopes, true);
 
         $connection = ChannelConnection::updateOrCreate(
             ['channel_code' => $channelCode],
             [
                 'google_project_id' => $conf['project_id'],
-                'youtube_channel_id' => $channel->youtube_channel_id ?? null,
-                'scopes_granted' => explode(' ', (string) ($tokens['scope'] ?? '')),
+                'youtube_channel_id' => $expectedChannelId,
+                'scopes_granted' => $grantedScopes,
                 'token_expires_at' => now()->addSeconds((int) ($tokens['expires_in'] ?? 3600)),
-                'status' => 'connected',
+                'status' => $missingRequired ? 'error' : 'connected',
                 'authorized_at' => now(),
-                'last_error' => null,
+                'last_error' => $missingRequired
+                    ? 'Scope Analytics readonly manquant : autorisation refusee, aucune collecte possible.'
+                    : null,
             ]
         );
         $connection->setClientId($conf['client_id']);
@@ -95,9 +107,18 @@ class GoogleOAuthClient
         $connection->setRefreshToken((string) ($tokens['refresh_token'] ?? $connection->getRefreshToken() ?? ''));
         $connection->save();
 
-        $this->log($channelCode, 'authorized', 200);
+        $this->log($channelCode, $missingRequired ? 'scope_missing' : 'authorized', 200);
 
-        return $connection->refresh();
+        if ($missingRequired) {
+            throw new RuntimeException(
+                "Scope obligatoire absent pour {$channelCode}. Scope requis : {$requiredScope}."
+            );
+        }
+
+        $this->verifyChannelAccess($connection);
+        $connection->refresh();
+
+        return $connection;
     }
 
     /**
@@ -156,6 +177,69 @@ class GoogleOAuthClient
         $this->log($connection->channel_code, 'refreshed', 200);
 
         return (string) $tokens['access_token'];
+    }
+
+    /**
+     * Verifie que le token peut lire les analytics de la chaine attendue.
+     * Lecture seule : une requete Analytics minimale sur l'ID de chaine connu
+     * dans l4_channels. Aucun scope de publication, aucune ecriture YouTube.
+     */
+    private function verifyChannelAccess(ChannelConnection $connection): void
+    {
+        $expected = (string) $connection->youtube_channel_id;
+        if ($expected === '') {
+            $connection->status = 'error';
+            $connection->last_error = 'youtube_channel_id absent : verification d\'identite impossible.';
+            $connection->save();
+            throw new RuntimeException('Identite de chaine non verifiable : youtube_channel_id absent.');
+        }
+
+        $token = $this->validAccessToken($connection);
+        $end = now()->toDateString();
+        $start = now()->subDays(2)->toDateString();
+
+        $response = Http::timeout(20)
+            ->withToken($token)
+            ->acceptJson()
+            ->get(config('ytauto.youtube.analytics_reports'), [
+                'ids' => 'channel=='.$expected,
+                'startDate' => $start,
+                'endDate' => $end,
+                'metrics' => 'views',
+                'dimensions' => 'day',
+            ]);
+
+        if ($response->status() === 401 || $response->status() === 403) {
+            $connection->status = 'error';
+            $connection->last_error = 'Autorisation refusee pour la chaine attendue (identite ou scope invalide).';
+            $connection->save();
+            $this->log($connection->channel_code, 'channel_identity_denied', $response->status());
+            throw new RuntimeException(
+                "La connexion {$connection->channel_code} n'a pas acces en lecture a la chaine attendue. Verifiez le compte Google autorise."
+            );
+        }
+
+        if (! $response->successful()) {
+            $connection->status = 'error';
+            $connection->last_error = 'Verification d\'identite Analytics echouee (HTTP '.$response->status().').';
+            $connection->save();
+            $this->log($connection->channel_code, 'channel_identity_check_failed', $response->status());
+            throw new RuntimeException('Verification d\'identite Analytics impossible (HTTP '.$response->status().').');
+        }
+
+        $connection->status = 'connected';
+        $connection->last_error = null;
+        $connection->save();
+        $this->log($connection->channel_code, 'channel_identity_verified', 200);
+    }
+
+    private function normalizeScopes(string $scope): array
+    {
+        return collect(preg_split('/\s+/', trim($scope)) ?: [])
+            ->filter(fn ($s) => is_string($s) && $s !== '')
+            ->unique()
+            ->values()
+            ->all();
     }
 
     /** Revocation propre (deconnexion) : tokens detruits localement aussi. */

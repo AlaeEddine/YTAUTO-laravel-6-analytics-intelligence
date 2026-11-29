@@ -54,7 +54,7 @@ class SnapshotSyncService
                 $start = Carbon::now()->subDays($daysBack + 1)->toDateString();
                 $end = Carbon::now()->subDays(1)->toDateString();
                 $report = $this->client->videoMetrics($connection, (string) $upload->youtube_video_id, $start, $end);
-                $stats['snapshots'] += $this->importSnapshots($video, $report, $connection->channel_code);
+                $stats['snapshots'] += $this->importSnapshots($video, $report, $connection->channel_code, $start, $end);
 
                 // 3) Courbe de retention (une fois par video, quand assez de vues).
                 $latest = $video->snapshots()->latest('captured_on')->first();
@@ -86,11 +86,27 @@ class SnapshotSyncService
         return $stats;
     }
 
-    private function importSnapshots(VideoRow $video, array $report, string $channelCode): int
-    {
+    /** Metiques demandees a YouTube Analytics v2 par video/jour. */
+    private const VIDEO_METRICS = [
+        'views', 'engagedViews', 'estimatedMinutesWatched', 'averageViewDuration',
+        'averageViewPercentage', 'likes', 'comments', 'shares',
+        'subscribersGained', 'subscribersLost',
+    ];
+
+    private function importSnapshots(
+        VideoRow $video,
+        array $report,
+        string $channelCode,
+        string $startDate,
+        string $endDate
+    ): int {
         $imported = 0;
         // headers : day, views, engagedViews, ... (ordre de la requete)
         $headers = $report['headers'];
+        $available = array_values(array_intersect(self::VIDEO_METRICS, $headers));
+        $unavailable = array_values(array_diff(self::VIDEO_METRICS, $headers));
+        $observedAt = now();
+
         foreach ($report['rows'] as $row) {
             $data = array_combine($headers, array_pad((array) $row, count($headers), null));
             $day = substr((string) ($data['day'] ?? ''), 0, 10);
@@ -98,9 +114,36 @@ class SnapshotSyncService
                 continue;
             }
 
+            // Backfill "newest wins" : un rapport plus ancien rejoue ne doit
+            // jamais ecraser une mesure plus recente du meme (video, jour).
+            $existing = AnalyticsSnapshot::where('video_id', $video->id)
+                ->where('captured_on', $day)
+                ->first();
+            if ($existing && isset($existing->raw['observed_at'])) {
+                $previous = Carbon::parse($existing->raw['observed_at']);
+                if (! $observedAt->isAfter($previous)) {
+                    continue;
+                }
+            }
+
             AnalyticsSnapshot::updateOrCreate(
                 ['video_id' => $video->id, 'captured_on' => $day],
                 [
+                    // Brut exact de l'API : preclude toute confusion entre
+                    // "metrique absente" et "valeur zero", et conserve la
+                    // fenetre d'observation reellement retournee.
+                    'raw' => [
+                        'source' => 'youtube_analytics.reports/v2',
+                        'channel_code' => $channelCode,
+                        'youtube_video_id' => $video->youtube_video_id,
+                        'headers' => $headers,
+                        'row' => $data,
+                        'metrics_available' => $available,
+                        'metrics_unavailable' => $unavailable,
+                        'observed_at' => $observedAt->toIso8601String(),
+                        'timezone' => $observedAt->timezoneName,
+                        'observation_window' => ['start' => $startDate, 'end' => $endDate],
+                    ],
                     'views' => $data['views'] ?? null,
                     'engaged_views' => $data['engagedViews'] ?? null,
                     'estimated_minutes_watched' => $data['estimatedMinutesWatched'] ?? null,

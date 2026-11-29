@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ConnectionsController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LearningController;
@@ -33,10 +32,12 @@ Route::get('/google/{channelCode}/callback', [ConnectionsController::class, 'cal
 */
 
 Route::get('/api/v1/strategies', [LearningController::class, 'apiStrategies'])->name('l6.api.strategies');
+Route::post('/api/v1/strategies/feedback', [LearningController::class, 'apiStrategiesFeedback'])
+    ->name('l6.api.strategies.feedback');
 
 /*
 |--------------------------------------------------------------------------
-| Dashboard L6 (authentification locale)
+| Dashboard L6 (accès direct, sans authentification locale)
 |--------------------------------------------------------------------------
 */
 
@@ -52,6 +53,8 @@ Route::name('l6.')->group(function () {
     Route::get('/learning', [LearningController::class, 'index'])->name('learning');
     Route::post('/learning/recommendations/{recommendationId}/approve', [LearningController::class, 'approve'])->name('recommendations.approve');
     Route::post('/learning/recommendations/{recommendationId}/reject', [LearningController::class, 'reject'])->name('recommendations.reject');
+    Route::post('/learning/recommendations/{recommendationId}/apply', [LearningController::class, 'apply'])->name('recommendations.apply');
+    Route::post('/learning/recommendations/{recommendationId}/rollback', [LearningController::class, 'rollback'])->name('recommendations.rollback');
     Route::post('/learning/recommendations/{recommendationId}/evaluate', [LearningController::class, 'evaluate'])->name('recommendations.evaluate');
     Route::post('/learning/experiments', [LearningController::class, 'storeExperiment'])->name('experiments.store');
 

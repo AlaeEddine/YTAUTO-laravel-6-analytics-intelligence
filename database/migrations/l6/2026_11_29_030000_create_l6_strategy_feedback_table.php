@@ -26,7 +26,7 @@ return new class extends Migration
             $table->json('payload');                 // item L6 tel que recu par L2
             $table->json('event_payload')->nullable();
             $table->timestamp('l2_occurred_at')->nullable();
-            $table->timestamp('received_at');
+            $table->timestamp('received_at')->useCurrent();
             $table->string('source', 64)->nullable();
             $table->string('actor', 64)->nullable();
             $table->string('event_key', 64)->unique();

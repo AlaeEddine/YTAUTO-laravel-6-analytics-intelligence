@@ -14,6 +14,14 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/health', fn () => response()->json(['ok' => true, 'app' => 'L6', 'time' => now()->toIso8601String()]));
+Route::get('/api/v1/system/autonomy', function () {
+    $token = (string) config('ytauto.integration.status_token', '');
+    $provided = (string) request()->header('X-L6-Status-Token', request()->query('token', ''));
+    if ($token === '' || ! hash_equals($token, $provided)) {
+        abort(403);
+    }
+    return response()->json(app(\App\Services\Autonomy\SystemStateService::class)->snapshot());
+})->name('l6.api.autonomy');
 
 /*
 |--------------------------------------------------------------------------
@@ -34,6 +42,8 @@ Route::get('/google/{channelCode}/callback', [ConnectionsController::class, 'cal
 Route::get('/api/v1/strategies', [LearningController::class, 'apiStrategies'])->name('l6.api.strategies');
 Route::post('/api/v1/strategies/feedback', [LearningController::class, 'apiStrategiesFeedback'])
     ->name('l6.api.strategies.feedback');
+Route::post('/api/v1/attribution/l5/ingest', [\App\Http\Controllers\AttributionIngestController::class, 'ingest'])
+    ->name('l6.api.attribution.l5.ingest');
 
 /*
 |--------------------------------------------------------------------------

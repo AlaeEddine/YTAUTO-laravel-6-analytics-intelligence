@@ -169,6 +169,7 @@ class RecommendationService
         if ($recommendation->status === 'applied') {
             $audit = ActionAudit::where('recommendation_id', $recommendation->id)
                 ->where('action', 'apply')
+                ->latest('id')
                 ->first();
 
             return [
@@ -179,10 +180,43 @@ class RecommendationService
             ];
         }
 
+        if ($recommendation->status === 'revoked' || $recommendation->revoked_at !== null) {
+            return ['applied' => false, 'reason' => 'revoked', 'recommendation_id' => $recommendation->id];
+        }
+
+        if ($recommendation->expires_at !== null && $recommendation->expires_at->lte(now())) {
+            return ['applied' => false, 'reason' => 'expired', 'recommendation_id' => $recommendation->id];
+        }
+
         if ($recommendation->status !== 'approved') {
-            throw new RuntimeException(
-                "[L6] Apply refuse : statut {$recommendation->status} (attendu approved)."
-            );
+            return [
+                'applied' => false,
+                'reason' => 'not_approved',
+                'status' => $recommendation->status,
+                'recommendation_id' => $recommendation->id,
+            ];
+        }
+
+        $shadowDays = (int) config('ytauto.features.shadow_mode_days', 14);
+        if ($recommendation->approved_at === null || $recommendation->approved_at->gt(now()->subDays($shadowDays))) {
+            return [
+                'applied' => false,
+                'reason' => 'shadow_period',
+                'recommendation_id' => $recommendation->id,
+                'approved_at' => $recommendation->approved_at?->toIso8601String(),
+                'shadow_days' => $shadowDays,
+            ];
+        }
+
+        if ((int) $recommendation->sample_size < (int) config('ytauto.learning.min_sample_videos', 8)
+            || (float) $recommendation->confidence < (float) config('ytauto.learning.min_confidence', 0.6)) {
+            return [
+                'applied' => false,
+                'reason' => 'insufficient_data',
+                'recommendation_id' => $recommendation->id,
+                'sample_size' => (int) $recommendation->sample_size,
+                'confidence' => (float) $recommendation->confidence,
+            ];
         }
 
         $payload = $this->payloadFor($recommendation);
@@ -231,26 +265,32 @@ class RecommendationService
         }
 
         $cutoff = now()->subDays((int) config('ytauto.features.shadow_mode_days', 14));
-        $eligible = Recommendation::where('status', 'approved')
+        $candidates = Recommendation::where('status', 'approved')
             ->whereNotNull('approved_at')
             ->where('approved_at', '<=', $cutoff)
+            ->where(function ($q) { $q->whereNull('expires_at')->orWhere('expires_at', '>', now()); })
+            ->whereNull('revoked_at')
             ->orderBy('id')
             ->get();
 
         $ids = [];
-        foreach ($eligible as $recommendation) {
+        $blocked = [];
+        foreach ($candidates as $recommendation) {
             $result = $this->apply($recommendation->id, $actor);
             if ($result['applied']) {
                 $ids[] = $recommendation->id;
+            } else {
+                $blocked[] = ['id' => $recommendation->id, 'reason' => $result['reason'] ?? 'blocked'];
             }
         }
 
         return [
             'skipped' => false,
             'reason' => null,
-            'eligible' => $eligible->count(),
+            'eligible' => $candidates->count(),
             'applied' => count($ids),
             'ids' => $ids,
+            'blocked' => $blocked,
         ];
     }
 
@@ -348,6 +388,9 @@ class RecommendationService
             'version' => (int) $recommendation->version,
             'target_system' => 'L2',
             'contract_version' => self::CONTRACT_VERSION,
+            'expires_at' => $recommendation->expires_at?->toIso8601String(),
+            'revoked_at' => $recommendation->revoked_at?->toIso8601String(),
+            'revocation_reason' => $recommendation->revocation_reason,
             'evidence_summary' => [
                 'problem' => $recommendation->problem,
                 'observation' => Str::limit((string) $recommendation->observation, 240),

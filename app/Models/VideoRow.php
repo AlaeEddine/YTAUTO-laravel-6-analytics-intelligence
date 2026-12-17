@@ -41,6 +41,19 @@ class VideoRow extends Model
         return $this->hasOne(ThumbnailAnalysis::class, 'video_id');
     }
 
+    public function videoAnalysis()
+    {
+        return $this->hasOne(VideoAnalysis::class, 'video_id');
+    }
+
+    public function mobileQuality()
+    {
+        // Alias used by autonomy asset checks; mobile readability is stored as a versioned score.
+        return $this->hasOne(VideoScore::class, 'video_id')
+            ->where('score_key', 'mobile_readability')
+            ->where('version', (string) config('ytauto.learning.score_version', '1.0'));
+    }
+
     public function scores(): HasMany
     {
         return $this->hasMany(VideoScore::class, 'video_id');

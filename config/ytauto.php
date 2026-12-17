@@ -92,12 +92,17 @@ return [
     ],
 
     'sync' => [
-        'snapshot_interval_minutes' => (int) env('L6_SNAPSHOT_INTERVAL_MINUTES', 60),
+        'snapshot_interval_minutes' => max(15, (int) env('L6_SNAPSHOT_INTERVAL_MINUTES', 60)),
         'retention_after_hours' => 12,        // courbes de retention stables
         'device_after_hours' => 12,
-        'reporting_poll_minutes' => (int) env('L6_REPORTING_POLL_MINUTES', 60),
+        'reporting_poll_minutes' => max(30, (int) env('L6_REPORTING_POLL_MINUTES', 60)),
         'backfill_days' => 30,                 // periode initiale de rattrapage
         'history_window_days' => 180,           // fenetre maximale consultee
+        'learning_interval_minutes' => max(60, (int) env('L6_LEARNING_INTERVAL_MINUTES', 360)),
+        'export_poll_minutes' => max(15, (int) env('L6_EXPORT_POLL_MINUTES', 30)),
+        'asset_analysis_interval_minutes' => max(60, (int) env('L6_ASSET_ANALYSIS_INTERVAL_MINUTES', 180)),
+        'strategy_eval_interval_minutes' => max(60, (int) env('L6_STRATEGY_EVAL_INTERVAL_MINUTES', 360)),
+        'strategy_apply_interval_minutes' => max(60, (int) env('L6_STRATEGY_APPLY_INTERVAL_MINUTES', 360)),
     ],
 
     /*
@@ -175,12 +180,20 @@ return [
     'integration' => [
         'export_secret' => (string) env('L6_EXPORT_SECRET', ''),
         'export_signature_ttl_seconds' => max(30, min(3600, (int) env('L6_EXPORT_SIGNATURE_TTL', 300))),
+        'status_token' => (string) env('L6_STATUS_TOKEN', ''),
         'feedback' => [
             'enabled' => (bool) env('L6_FEEDBACK_ENABLED', false),
             'require_signature' => (bool) env('L6_FEEDBACK_REQUIRE_SIGNATURE', true),
             'secret' => (string) env('L6_FEEDBACK_SECRET', ''),
             'max_body_kb' => max(1, min(1024, (int) env('L6_FEEDBACK_MAX_BODY_KB', 128))),
             'timestamp_ttl_seconds' => max(30, min(3600, (int) env('L6_FEEDBACK_SIGNATURE_TTL', 300))),
+        ],
+        'attribution_ingest' => [
+            'enabled' => (bool) env('L6_ATTRIBUTION_INGEST_ENABLED', false),
+            'require_signature' => (bool) env('L6_ATTRIBUTION_INGEST_REQUIRE_SIGNATURE', true),
+            'secret' => (string) env('L6_ATTRIBUTION_INGEST_SECRET', ''),
+            'max_body_kb' => max(1, min(1024, (int) env('L6_ATTRIBUTION_INGEST_MAX_BODY_KB', 128))),
+            'timestamp_ttl_seconds' => max(30, min(3600, (int) env('L6_ATTRIBUTION_INGEST_SIGNATURE_TTL', 300))),
         ],
     ],
 

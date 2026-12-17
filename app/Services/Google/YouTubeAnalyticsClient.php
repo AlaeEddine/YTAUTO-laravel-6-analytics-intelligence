@@ -129,6 +129,48 @@ class YouTubeAnalyticsClient
         ]);
     }
 
+    /** Sources de trafic par jour (channel). Combinaison verifiee en lecture reelle. */
+    public function trafficSourceReport(ChannelConnection $connection, string $startDate, string $endDate): array
+    {
+        return $this->query($connection, [
+            'metrics' => 'views,estimatedMinutesWatched',
+            'dimensions' => 'day,insightTrafficSourceType',
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+            'sort' => 'day,-views',
+            'maxResults' => 200,
+        ]);
+    }
+
+    /** Lieux de lecture par jour (channel). Combinaison verifiee en lecture reelle. */
+    public function playbackLocationReport(ChannelConnection $connection, string $startDate, string $endDate): array
+    {
+        return $this->query($connection, [
+            'metrics' => 'views,estimatedMinutesWatched',
+            'dimensions' => 'day,insightPlaybackLocationType',
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+            'sort' => 'day,-views',
+            'maxResults' => 200,
+        ]);
+    }
+
+    /**
+     * Geographie (country, fenetre agregee). La combinaison day+country a ete testee
+     * et refusee par l'API (400) ; on collecte une fenetre stable agregee avec provenance.
+     */
+    public function geographyReport(ChannelConnection $connection, string $startDate, string $endDate): array
+    {
+        return $this->query($connection, [
+            'metrics' => 'views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained',
+            'dimensions' => 'country',
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+            'sort' => '-views',
+            'maxResults' => 200,
+        ]);
+    }
+
     private function log(ChannelConnection $connection, string $event, int $status, array $params): void
     {
         ApiEvent::create([

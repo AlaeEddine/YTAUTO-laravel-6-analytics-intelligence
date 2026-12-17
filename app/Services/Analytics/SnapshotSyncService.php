@@ -5,7 +5,10 @@ namespace App\Services\Analytics;
 use App\Models\AnalyticsSnapshot;
 use App\Models\ChannelConnection;
 use App\Models\DeviceMetric;
+use App\Models\GeographyMetric;
+use App\Models\PlaybackLocationMetric;
 use App\Models\RetentionPoint;
+use App\Models\TrafficSourceMetric;
 use App\Models\VideoRow;
 use App\Services\Google\YouTubeAnalyticsClient;
 use App\Services\Support\VideoUniverseService;
@@ -33,7 +36,10 @@ class SnapshotSyncService
     /** Synchronise une chaine (fr|ar). */
     public function syncChannel(ChannelConnection $connection, int $daysBack = 3): array
     {
-        $stats = ['videos_seen' => 0, 'snapshots' => 0, 'retention' => 0, 'device_rows' => 0, 'errors' => []];
+        $stats = [
+            'videos_seen' => 0, 'snapshots' => 0, 'retention' => 0, 'device_rows' => 0,
+            'traffic_rows' => 0, 'playback_rows' => 0, 'geography_rows' => 0, 'errors' => [],
+        ];
 
         // 1) Univers video : uploads L4 publies de la chaine.
         $channel = DB::table('l4_channels')->where('code', $connection->channel_code)->first();
@@ -69,15 +75,39 @@ class SnapshotSyncService
         }
 
         // 4) Rapport par appareil (chaine entiere, fenetre glissante).
+        $channelStart = Carbon::now()->subDays(max(8, $daysBack + 1))->toDateString();
+        $channelEnd = Carbon::now()->subDays(1)->toDateString();
+        $observedAt = now()->toIso8601String();
+
         try {
-            $device = $this->client->deviceReport(
-                $connection,
-                Carbon::now()->subDays(8)->toDateString(),
-                Carbon::now()->subDays(1)->toDateString()
-            );
-            $stats['device_rows'] = $this->importDeviceMetrics($connection, $device);
+            $device = $this->client->deviceReport($connection, $channelStart, $channelEnd);
+            $stats['device_rows'] = $this->importDeviceMetrics($connection, $device, $observedAt, $channelStart, $channelEnd);
         } catch (Throwable $e) {
-            $stats['errors'][] = $e->getMessage();
+            $stats['errors'][] = 'device:'.$e->getMessage();
+        }
+
+        // 5) Sources de trafic (channel/day) - verifiees supportees.
+        try {
+            $traffic = $this->client->trafficSourceReport($connection, $channelStart, $channelEnd);
+            $stats['traffic_rows'] = $this->importTrafficMetrics($connection, $traffic, $observedAt, $channelStart, $channelEnd);
+        } catch (Throwable $e) {
+            $stats['errors'][] = 'traffic:'.$e->getMessage();
+        }
+
+        // 6) Lieux de lecture (channel/day) - verifiees supportees.
+        try {
+            $playback = $this->client->playbackLocationReport($connection, $channelStart, $channelEnd);
+            $stats['playback_rows'] = $this->importPlaybackLocationMetrics($connection, $playback, $observedAt, $channelStart, $channelEnd);
+        } catch (Throwable $e) {
+            $stats['errors'][] = 'playback:'.$e->getMessage();
+        }
+
+        // 7) Geographie (country, fenetre agregee). day+country refuse par l'API (400) lors du probe.
+        try {
+            $geo = $this->client->geographyReport($connection, $channelStart, $channelEnd);
+            $stats['geography_rows'] = $this->importGeographyMetrics($connection, $geo, $observedAt, $channelStart, $channelEnd);
+        } catch (Throwable $e) {
+            $stats['errors'][] = 'geography:'.$e->getMessage();
         }
 
         $connection->last_sync_at = now();
@@ -186,11 +216,10 @@ class SnapshotSyncService
         return $imported;
     }
 
-    private function importDeviceMetrics(ChannelConnection $connection, array $report): int
+    private function importDeviceMetrics(ChannelConnection $connection, array $report, string $observedAt, string $startDate, string $endDate): int
     {
         $imported = 0;
         $headers = $report['headers'];
-
         foreach ($report['rows'] as $row) {
             $data = array_combine($headers, array_pad((array) $row, count($headers), null));
             $day = substr((string) ($data['day'] ?? ''), 0, 10);
@@ -198,17 +227,133 @@ class SnapshotSyncService
             if ($day === '' || $deviceType === '') {
                 continue;
             }
-
+            if (! $this->isNewerObservation(DeviceMetric::where(['video_id' => null, 'channel_code' => $connection->channel_code, 'captured_on' => $day, 'device_type' => $deviceType])->value('raw'), $observedAt)) {
+                continue;
+            }
             DeviceMetric::updateOrCreate(
                 ['video_id' => null, 'channel_code' => $connection->channel_code, 'captured_on' => $day, 'device_type' => $deviceType],
                 [
-                    'views' => $data['views'] ?? null,
-                    'engaged_views' => $data['engagedViews'] ?? null,
-                    'estimated_minutes_watched' => $data['estimatedMinutesWatched'] ?? null,
+                    'views' => $this->metricOrNull($data, 'views', $headers),
+                    'engaged_views' => $this->metricOrNull($data, 'engagedViews', $headers),
+                    'estimated_minutes_watched' => $this->metricOrNull($data, 'estimatedMinutesWatched', $headers),
+                    'raw' => $this->rawMeta($connection->channel_code, $headers, $data, $observedAt, $startDate, $endDate, 'deviceType,day'),
                 ]
             );
             $imported++;
         }
         return $imported;
+    }
+
+    private function importTrafficMetrics(ChannelConnection $connection, array $report, string $observedAt, string $startDate, string $endDate): int
+    {
+        $imported = 0;
+        $headers = $report['headers'];
+        foreach ($report['rows'] as $row) {
+            $data = array_combine($headers, array_pad((array) $row, count($headers), null));
+            $day = substr((string) ($data['day'] ?? ''), 0, 10);
+            $type = (string) ($data['insightTrafficSourceType'] ?? '');
+            if ($day === '' || $type === '') {
+                continue;
+            }
+            $key = ['channel_code' => $connection->channel_code, 'captured_on' => $day, 'traffic_source_type' => $type];
+            if (! $this->isNewerObservation(TrafficSourceMetric::where($key)->value('raw'), $observedAt)) {
+                continue;
+            }
+            TrafficSourceMetric::updateOrCreate($key, [
+                'views' => $this->metricOrNull($data, 'views', $headers),
+                'estimated_minutes_watched' => $this->metricOrNull($data, 'estimatedMinutesWatched', $headers),
+                'raw' => $this->rawMeta($connection->channel_code, $headers, $data, $observedAt, $startDate, $endDate, 'day,insightTrafficSourceType'),
+            ]);
+            $imported++;
+        }
+        return $imported;
+    }
+
+    private function importPlaybackLocationMetrics(ChannelConnection $connection, array $report, string $observedAt, string $startDate, string $endDate): int
+    {
+        $imported = 0;
+        $headers = $report['headers'];
+        foreach ($report['rows'] as $row) {
+            $data = array_combine($headers, array_pad((array) $row, count($headers), null));
+            $day = substr((string) ($data['day'] ?? ''), 0, 10);
+            $type = (string) ($data['insightPlaybackLocationType'] ?? '');
+            if ($day === '' || $type === '') {
+                continue;
+            }
+            $key = ['channel_code' => $connection->channel_code, 'captured_on' => $day, 'playback_location_type' => $type];
+            if (! $this->isNewerObservation(PlaybackLocationMetric::where($key)->value('raw'), $observedAt)) {
+                continue;
+            }
+            PlaybackLocationMetric::updateOrCreate($key, [
+                'views' => $this->metricOrNull($data, 'views', $headers),
+                'estimated_minutes_watched' => $this->metricOrNull($data, 'estimatedMinutesWatched', $headers),
+                'raw' => $this->rawMeta($connection->channel_code, $headers, $data, $observedAt, $startDate, $endDate, 'day,insightPlaybackLocationType'),
+            ]);
+            $imported++;
+        }
+        return $imported;
+    }
+
+    private function importGeographyMetrics(ChannelConnection $connection, array $report, string $observedAt, string $startDate, string $endDate): int
+    {
+        $imported = 0;
+        $headers = $report['headers'];
+        foreach ($report['rows'] as $row) {
+            $data = array_combine($headers, array_pad((array) $row, count($headers), null));
+            $country = (string) ($data['country'] ?? '');
+            if ($country === '') {
+                continue;
+            }
+            $key = ['channel_code' => $connection->channel_code, 'window_start' => $startDate, 'window_end' => $endDate, 'country' => $country];
+            if (! $this->isNewerObservation(GeographyMetric::where($key)->value('raw'), $observedAt)) {
+                continue;
+            }
+            GeographyMetric::updateOrCreate($key, [
+                'views' => $this->metricOrNull($data, 'views', $headers),
+                'estimated_minutes_watched' => $this->metricOrNull($data, 'estimatedMinutesWatched', $headers),
+                'average_view_duration_seconds' => $this->metricOrNull($data, 'averageViewDuration', $headers),
+                'average_view_percentage' => $this->metricOrNull($data, 'averageViewPercentage', $headers),
+                'subscribers_gained' => $this->metricOrNull($data, 'subscribersGained', $headers),
+                'raw' => $this->rawMeta($connection->channel_code, $headers, $data, $observedAt, $startDate, $endDate, 'country', [
+                    'note' => 'day+country refused by YouTube Analytics API (400) during probe; aggregated window stored.',
+                ]),
+            ]);
+            $imported++;
+        }
+        return $imported;
+    }
+
+    private function isNewerObservation(mixed $raw, string $observedAt): bool
+    {
+        if (is_string($raw)) {
+            $raw = json_decode($raw, true);
+        }
+        $previous = is_array($raw) ? ($raw['observed_at'] ?? null) : null;
+        if (! is_string($previous) || $previous === '') {
+            return true;
+        }
+        try {
+            return Carbon::parse($observedAt)->isAfter(Carbon::parse($previous));
+        } catch (Throwable) {
+            return true;
+        }
+    }
+
+    private function metricOrNull(array $data, string $metric, array $headers): mixed
+    {
+        return in_array($metric, $headers, true) ? ($data[$metric] ?? null) : null;
+    }
+
+    private function rawMeta(string $channelCode, array $headers, array $data, string $observedAt, string $startDate, string $endDate, string $dimensions, array $extra = []): array
+    {
+        return array_merge([
+            'source' => 'youtube_analytics.reports/v2',
+            'channel_code' => $channelCode,
+            'dimensions' => $dimensions,
+            'headers' => $headers,
+            'row' => $data,
+            'observed_at' => $observedAt,
+            'observation_window' => ['start' => $startDate, 'end' => $endDate],
+        ], $extra);
     }
 }

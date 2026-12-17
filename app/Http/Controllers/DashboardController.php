@@ -9,6 +9,7 @@ use App\Models\ReachMetric;
 use App\Models\Recommendation;
 use App\Models\RetentionPoint;
 use App\Models\VideoRow;
+use App\Services\Autonomy\SystemStateService;
 use App\Services\Support\SvgChart;
 use App\Services\Thumbnails\MobileQualityService;
 use Illuminate\Routing\Controller;
@@ -55,6 +56,8 @@ class DashboardController extends Controller
             ->orderBy('elapsed_ratio_bucket')
             ->get();
 
+        $autonomy = app(SystemStateService::class)->snapshot();
+
         return view('l6.pages.dashboard', [
             'kpi' => $kpi,
             'channels' => $channels,
@@ -64,6 +67,7 @@ class DashboardController extends Controller
                 640, 200
             ),
             'recentRecommendations' => Recommendation::orderByDesc('id')->limit(6)->get(),
+            'autonomy' => $autonomy,
         ]);
     }
 }

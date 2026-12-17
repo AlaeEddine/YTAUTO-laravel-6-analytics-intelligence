@@ -13,6 +13,6 @@ class DeviceMetric extends Model
 
     protected function casts(): array
     {
-        return ['captured_on' => 'date'];
+        return ['captured_on' => 'date', 'raw' => 'array'];
     }
 }
